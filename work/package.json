@@ -1,0 +1,8 @@
+{
+  "private": true,
+  "name": "campus-run-0759",
+  "type": "module",
+  "scripts": { "build": "node build.mjs --final", "test": "node test-run.mjs && node test-cases.mjs" },
+  "dependencies": { "three": "0.181.2" },
+  "devDependencies": { "esbuild": "0.28.2", "playwright-core": "1.58.2", "sharp": "0.35.6" }
+}

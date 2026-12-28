@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#191c17"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>早八逃亡 · 奶蛙大学</title>
+<style>
+@font-face{font-family:Field;src:url('__FONT__') format('woff2');font-weight:400 900;font-display:swap}
+:root{--cream:#fff7de;--gold:#ffcd31;--coal:#1c1c19;--red:#b93320;--pad:clamp(15px,3vmin,42px);--top:calc(env(safe-area-inset-top) + var(--pad));--edge:calc(env(safe-area-inset-left) + var(--pad));--right:calc(env(safe-area-inset-right) + var(--pad));--bot:calc(env(safe-area-inset-bottom) + var(--pad))}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html,body{padding:0;margin:0;background:var(--coal);color:var(--cream);font:700 16px/1.25 Field,"PingFang SC","Microsoft Yahei",sans-serif;font-synthesis:none;overflow:hidden;overscroll-behavior:none}
+body{position:fixed;inset:0;isolation:isolate}
+canvas,.cover{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cover{pointer-events:none}
+[hidden],.screen,.only-play,.only-menu,.only-result,.only-game,.only-loss,.only-win,.only-pause,.in-game,.mobile,.keyboard{display:none!important}
+[data-mode=menu] .only-menu,[data-mode=record] .only-result,[data-mode=play] .only-play,[data-mode=pause] .only-pause,[data-mode=play] .in-game,[data-mode=pause] .in-game,[data-mode=fall] .in-game,[data-mode=resume] .in-game,[data-mode=record][data-win=no] .only-loss,[data-mode=record][data-win=yes] .only-win{display:flex!important}
+[data-mode=play] #pad,[data-mode=menu] #pad,[data-mode=record] #pad,[data-mode=pause] #pad,[data-mode=help] #help,[data-mode=pause] #pause,[data-mode=loading] #loading,[data-mode=error] #failure,[data-mode=menu] #title,[data-mode=record] #result,[data-mode=resume] #ready{display:flex!important}
+body[data-touch=true] .mobile,body:not([data-touch=true]) .keyboard{display:inline-flex!important}
+body [hidden],body [hidden].mobile,body [hidden].keyboard{display:none!important}
+svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle;pointer-events:none}
+button{font:inherit;color:inherit;background:none;position:relative;align-items:center;justify-content:center;display:inline-flex;gap:.39em;border:0;outline:0;margin:0;padding:0;cursor:pointer;pointer-events:auto;transition:filter .16s,transform .16s,background .16s}
+button:focus-visible{outline:3px solid white;outline-offset:5px}
+button:active{transform:translateY(3px) scale(.978)}
+@media(hover:hover){button:hover{filter:brightness(1.12);transform:translateY(-2px)}button:active{transform:translateY(2px)}}
+.numeral,output{font-family:Impact,Haettenschweiler,"Arial Narrow",Field,sans-serif;font-weight:900;font-variant-numeric:tabular-nums}
+#pad{position:absolute;z-index:9;top:var(--top);right:var(--right);gap:clamp(8px,1.2vmin,15px);align-items:center;font-size:clamp(13px,1.75vmin,21px)}
+.circle{background:#161913d9;border:1.5px solid #fff8d149;border-radius:50%;width:2.96em;height:2.96em;box-shadow:0 3px 2px #10100824;backdrop-filter:blur(7px)}
+.circle svg{font-size:1.48em;stroke-width:2.25}
+#quality{width:auto;padding:0 1.12em;border-radius:2em}
+#quality svg{font-size:1.32em;color:var(--gold)}
+[data-mode=menu] #viewHelp,[data-mode=play] #quality,[data-mode=play] #viewHelp,[data-mode=pause] #viewHelp{display:none}
+[data-muted=no] .sound-off,[data-muted=yes] .sound-on{display:none}
+#glaze{background:linear-gradient(180deg,#15191659,transparent 21%,transparent 82%,#0e110e59);opacity:0}
+[data-mode=play] #glaze,[data-mode=fall] #glaze,[data-mode=resume] #glaze{opacity:1}
+.backdrop{background:linear-gradient(90deg,#131b1af2,#141919b0 20%,transparent 55%),linear-gradient(0deg,#0e120f85,transparent 18%,transparent 81%,#0e141022)}
+#loading,.popup{align-items:center;justify-content:center;flex-direction:column}
+#loading{background:radial-gradient(ellipse at 54% 3%,#423226 0%,#23221c 54%,#121512 100%);z-index:22;gap:1.35em}
+#loading .clock{font:900 clamp(48px,11vmin,105px)/1 Field;letter-spacing:-.047em;color:var(--gold);transform:skew(-9deg)}
+#loading .clock i{font-style:normal;animation:tick .8s steps(2,jump-none) infinite}
+@keyframes tick{50%{opacity:.18}}
+.loadTrack{width:clamp(214px,29vmin,345px);height:5px;background:#fff1d82b;transform:skew(-24deg);overflow:hidden}
+#loadDone{width:100%;height:100%;background:var(--gold);transform-origin:left center;transform:scaleX(.02);transition:transform .41s}
+#loading .msg{font-size:clamp(13px,1.9vmin,21px);letter-spacing:.13em}
+#loadNum{color:var(--gold);font-variant-numeric:tabular-nums;letter-spacing:0}
+#title,#result{flex-direction:column;align-items:flex-start;justify-content:center;--u:min(1.095vw,1.75vh,25px);font-size:var(--u);padding:0 0 1vh calc(env(safe-area-inset-left) + 7.15vw)}
+.brand{position:relative;display:inline-flex;gap:.7em;align-items:center;transform:rotate(-4deg) skew(-7deg);color:var(--cream);font-size:1.39em;font-weight:900;letter-spacing:.09em;padding:.34em .84em .38em .6em;background:var(--red);border:1.6px solid #ffefd165;box-shadow:-.13em .16em 0 #281713;z-index:2}
+.brand svg{font-size:1.35em;color:#ffdd69}
+.brand:after{content:'';width:1.29em;position:absolute;right:-.957em;top:-.03em;bottom:-.03em;background:linear-gradient(90deg,transparent 26%,#c63c27 27% 56%,transparent 57% 73%,#c63c27 74% 91%,transparent 92%);transform:skew(-10deg)}
+.logotype{--ink:#251e14;transform:rotate(-4.3deg) skew(-11.4deg);position:relative;display:inline-grid;font-size:9.6em;line-height:.937;margin:-.055em 0 .161em .08em;letter-spacing:-.067em;font-weight:900;filter:drop-shadow(-.032em .05em 0 var(--ink)) drop-shadow(-.012em .032em 0 #fff4bdaa) drop-shadow(0 .07em .04em #1c130c66)}
+.logotype b{font-weight:900;position:relative;z-index:1;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:.083em var(--ink);text-shadow:-.011em .023em 0 #d2b992;transform:scaleX(1.105);transform-origin:0 50%}
+.logotype b+b{margin-left:.321em;color:var(--gold);text-shadow:-.011em .023em 0 #e37d1b;z-index:2}
+.logotype:after,.logotype:before{content:'';width:.55em;height:.049em;background:var(--cream);position:absolute;transform:skew(-28deg)}
+.logotype:before{left:-.106em;bottom:.421em;box-shadow:.09em -.107em 0 -.006em #ffcf36,.146em .116em 0 -.008em #ffcf36}
+.logotype:after{right:-.19em;top:.36em;box-shadow:.109em .107em 0 -.006em #ffcf36}
+.subline{font-size:1.45em;line-height:1.5;margin:.45em 0 1.41em;color:#fff6dd;letter-spacing:.056em;text-shadow:0 2px 4px #23190d;font-weight:800}
+.subline strong{color:var(--gold);font-size:1.19em}
+.ctaRow,.optionRow{display:flex;align-items:center;gap:1.07em}
+.launch{border-radius:.52em;background:#ffce35;border:.08em solid #fff0ac;color:#211c11;transform:skew(-7deg);font-weight:900;font-size:2.14em;height:2.578em;min-width:8.56em;letter-spacing:.082em;box-shadow:0 .177em 0 #b25812,0 .264em 0 .04em #271d12,0 .576em .68em #1812045c;overflow:hidden;gap:.68em}
+.launch::before{content:'';position:absolute;inset:0;background:linear-gradient(113deg,#fff7c648,transparent 35% 68%,#ffad1a99)}
+.launch>*{position:relative}
+.launch svg{width:1.1em;height:1.1em;stroke-width:3.65}
+.launch:hover{transform:skew(-7deg) translateY(-2px)}
+.launch:active{transform:skew(-7deg) translateY(3px)}
+.minor{border-radius:.72em;font-size:1.395em;min-width:5.39em;height:3.97em;background:#24251dde;border:1px solid #fff4d77d;transform:skew(-7deg);box-shadow:0 .18em 0 #161712}
+.minor:hover{transform:skew(-7deg) translateY(-2px)}
+.minor svg{width:1.48em;height:1.48em}
+.footerNote{display:flex;align-items:center;gap:.54em;font-size:1.17em;text-shadow:0 1px 3px #191910;font-weight:700;margin:2.55em 0 0 .14em;letter-spacing:.016em}
+.footerNote svg{color:var(--gold);font-size:1.42em}
+.footerNote output{font-family:Field;font-size:1.09em}
+.finisher{font-size:4.91em;font-weight:900;margin:.366em 0 .23em;letter-spacing:-.057em;transform:rotate(-4deg) skew(-10deg);text-shadow:-.03em .046em #922919,-.056em .082em #29170e}
+.finisher em{color:var(--gold);font-style:normal}
+#scoreRow{display:flex;gap:1.966em;margin:.36em 0 2.21em;font-size:1.25em}
+.rstat{display:flex;flex-direction:column;align-items:flex-start;gap:.08em}
+.rstat output{color:var(--gold);font-size:2.178em;line-height:1.28}
+#reason{font-size:1.32em;margin:1em 0 .53em}
+#ribbon{background:#c5311d}
+
+#hud{align-items:flex-start;font-size:clamp(13px,1.91vmin,23px);z-index:2}
+#tally{position:absolute;top:var(--top);left:var(--edge);display:flex;flex-direction:column;gap:.54em;align-items:flex-start}
+.mileage{padding:.01em .15em;display:flex;gap:.38em;align-items:baseline;color:var(--cream);transform:skew(-8deg);text-shadow:0 2px 0 #121612,0 3px 8px #15150acc;filter:drop-shadow(0 1px 1px #241811)}
+.mileage output{font-size:2.89em;line-height:1;font-family:Field;letter-spacing:-.051em;paint-order:stroke fill;-webkit-text-stroke:.067em #221d17}
+.mileage small{font:900 1.293em/1.1 Field;color:var(--gold)}
+#beads,#clockBox,.hudnotice{background:#161a16e0;box-shadow:0 2px 4px #251a152e;border:1px solid #fff5d54f;display:flex;align-items:center}
+#beads{gap:.636em;height:2.45em;padding:0 .881em 0 .479em;border-radius:1.6em}
+.pearl{position:relative;display:inline-block;flex:none;width:1.35em;height:1.35em;border-radius:50%;background:radial-gradient(ellipse at 32% 22%,#fff 0% 5%,#aa8464 10%,#3d231a 25%,#1e110d 52%,#4b2d17 73%,#1c110d 100%);box-shadow:0 0 0 2px var(--gold),0 0 0 3px #563419,inset 0 0 3px #120b08}
+#gauge{width:5.25em;display:flex;flex-direction:column;align-items:stretch;gap:.131em;font-size:.91em;font-variant-numeric:tabular-nums}
+#gauge label{font-size:.864em;line-height:1.15;display:flex;justify-content:space-between;gap:.43em;align-items:center}
+.meter{overflow:hidden;border-radius:4px;height:.31em;background:#fff9dc42}
+.meter i{display:block;background:var(--gold);border-radius:inherit;width:100%;height:100%;transform-origin:0 50%;transform:scaleX(0)}
+#clockBox{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);gap:.55em;padding:.58em .976em .63em .8em;border-radius:.877em;overflow:hidden}
+#clockBox svg{font-size:1.47em;color:var(--gold)}
+#time{font:900 1.38em/1.12 Field;letter-spacing:.013em;font-variant-numeric:tabular-nums}
+#clockBox .meter{position:absolute;bottom:0;left:0;right:0;height:.21em}
+#clockBox.done{background:#174631ed}
+#clockBox.done svg{color:#bcfb87}
+#clockBox.done i{background:#bcfb87}
+@media(min-aspect-ratio:1046/1000){#hud #notice.location{top:calc(var(--top) + 6.71em);left:var(--edge);right:auto;font-size:.975em;transform:none} #notice.location .hudnotice{background:#1b201ba6;padding:0 .849em;letter-spacing:.065em}}
+#notice,#cue,#ready,#glow,#flash{display:flex;align-items:center;justify-content:center}
+#notice{position:absolute;top:calc(var(--top) + 3.78em);left:0;right:0}
+.hudnotice{gap:.539em;font-size:1.04em;min-height:2.345em;padding:.328em 1.147em;border-radius:2.5em;background:#1b211ced;letter-spacing:.033em}
+.hudnotice svg{color:var(--gold);font-size:1.33em}
+.hudnotice[data-color=danger]{background:#982617ed}
+.hudnotice[data-color=burst]{background:#ffd447;color:#241d0d;border-color:var(--cream)}
+.hudnotice[data-color=burst] svg{color:#42220f}
+.hudnotice[data-color=ok]{background:#186239eb}
+#cue{position:absolute;bottom:var(--bot);left:0;right:0;filter:drop-shadow(0 2px 5px #1a16044d)}
+.cueBox{display:flex;align-items:center;gap:.69em;border:1px solid #ffeaad91;padding:.389em 1em .392em .585em;border-radius:3em;background:#1a1f1bf2;font-size:1.17em;letter-spacing:.01em;font-weight:800}
+.cueBox i{border-radius:50%;width:1.97em;height:1.97em;display:grid;place-items:center;background:var(--gold);color:#211c13}
+.cueBox i svg{font-size:1.29em;stroke-width:3.18}
+#guide{position:absolute;bottom:var(--bot);left:50%;transform:translateX(-50%);white-space:nowrap;padding:.669em 1.15em;gap:.641em;border-radius:2em;background:#121713c9;letter-spacing:.014em;display:flex;align-items:center;font-size:1em}
+#guide span{align-items:center;gap:.344em}
+#guide b{color:var(--gold)}
+#guide kbd{color:var(--gold);font:900 1.13em Field}
+#flash{background:radial-gradient(closest-side at 50% 52%,transparent 46%,#fe5524c7 138%);opacity:0;z-index:1}
+#glow{background:radial-gradient(ellipse at 50% 51%,transparent 53%,#ffcc17a6 109%);opacity:0;z-index:1}
+#shutter{background:#171812;opacity:0;z-index:1}
+#ready{font-size:clamp(57px,13vmin,180px);font-weight:900;color:var(--gold);background:#0b0b0b4d;text-shadow:0 .045em 0 #222018;z-index:6}
+.popup{z-index:6;background:rgba(15,18,14,.55);backdrop-filter:blur(8px);font-size:clamp(15px,2.01vmin,26px);padding:var(--top) var(--right) var(--bot) var(--edge);pointer-events:auto}
+.paper{max-width:100%;width:24em;position:relative;padding:1.846em 1.85em 2em;background:#fff7de;color:#2b281f;display:flex;flex-direction:column;align-items:center;border-radius:.91em;box-shadow:0 .3em #c5b995,0 .67em 2.8em #0809037a}
+.paper h2{font-size:1.88em;font-weight:900;margin:.09em 0 .71em;transform:skew(-6deg)}
+.paper .launch{font-size:1.26em;border-color:#5d4017;box-shadow:0 .214em 0 #5d4017;min-width:9.5em;height:2.51em;border-radius:.5em}
+.paper p{margin:0 0 1.42em;color:#514936;line-height:1.622em}
+.paper button:focus-visible{outline-color:#9a2e14}
+.close{position:absolute;right:.844em;top:.844em;border-radius:50%;width:2.55em;height:2.55em;background:#ece3ca}
+.close svg{font-size:1.282em}
+.row{display:flex;gap:.84em;align-items:center;padding:.342em 0;width:100%;font-weight:800}
+.row .symbol{align-items:center;display:flex;justify-content:center;border-radius:.43em;font-size:1.21em;min-width:3.56em;height:1.86em;box-shadow:0 .123em #938569;background:#22231b;color:var(--gold)}
+.row .symbol svg{font-size:1.057em;stroke-width:2.83}
+.row span:last-child{display:inline}
+.row i{display:inline-block;margin-left:.166em;font-style:normal;font-size:.883em;color:#8f3f2d}
+.note{border-top:2px dashed #3226162d;padding-top:.9em;display:flex;gap:.548em;width:100%;margin:.908em 0 0;flex-direction:column;font-size:.945em}
+.note span{display:flex;align-items:center;gap:.73em}
+.note svg,.note .pearl{font-size:1.1em;margin:0 .273em}
+.note svg{color:#a32a14;font-size:1.562em;margin:0 .09em}
+.paper .optionRow{margin-top:1.526em;gap:1.81em}
+#help .launch{margin-top:1.58em}
+#pause h2{margin-bottom:.329em}
+#pause p{font-size:1.02em;text-align:center}
+#pause .optionRow button{padding:.62em 0;border-bottom:2px solid #a59772}
+#failure{z-index:27}
+@media(max-aspect-ratio:1045/1000){
+ .backdrop{background:linear-gradient(180deg,#1319117d,transparent 38%,transparent 68%,#0e130fed 100%)}
+ #title,#result{--u:min(2.82vw,1.6vh);align-items:center;padding:calc(var(--top) + 5.28em) 0 max(4.7vh,var(--bot));justify-content:flex-start}
+ .logotype{display:flex;font-size:7.11em;margin:.087em 0 0 -.22em;letter-spacing:-.069em}
+ .logotype b{transform:scaleX(1.025)}
+ .logotype b+b{margin-left:.065em}
+ .logotype:before{left:-.33em;bottom:.228em}
+ .logotype:after{right:-.52em;top:.37em}
+ .brand{align-self:auto;position:absolute;top:var(--top);left:var(--edge);font-size:1.34em;height:2.61em;transform:skew(-6deg)}
+ .subline{font-size:1.383em;text-shadow:0 1px 5px #1b100c,0 1px 2px #151c13;margin:auto 0 .815em}
+ .footerNote{margin-top:1.632em;font-size:1.141em}
+ #result .finisher{font-size:4.868em;margin:.04em 0 .11em}
+ #result #reason{font-size:1.48em;margin:.552em 0;text-shadow:0 1px 6px #050904}
+ #scoreRow{margin:auto 0 1.19em;font-size:1.14em;text-shadow:0 2px 4px #1a1b14}
+ #scoreRow .rstat{align-items:center}
+ #scoreRow output{font-size:2em}
+ #result .footerNote{margin-top:1.529em}
+ #result{padding-bottom:max(3.16vh,var(--bot))}
+ .launch{font-size:2.16em;min-width:9.296em}
+ .minor{min-width:5.21em}
+ #pad{font-size:clamp(12.8px,2.84vw,18px)}
+ #hud{font-size:clamp(12px,2.81vw,19px)}
+ #beads{gap:.592em}
+ #clockBox{top:calc(var(--top) + .24em);font-size:.911em;padding:.625em .736em}
+ #notice{top:calc(var(--top) + 7.04em);font-size:1.032em}
+ #guide{font-size:.95em}
+ .mileage output{font-size:2.54em}
+ .popup{font-size:clamp(11px,min(3.903vw,2.834vh),22px)}
+}
+@media(max-width:365px){
+ :root{--pad:10px}
+ #pad{font-size:12px;gap:6px}
+ #quality{padding:0 .855em}
+ #clockBox{font-size:.833em;gap:.34em}
+ .circle{width:3em;height:3em}
+ #result .finisher{font-size:4.28em}
+}
+@media(min-aspect-ratio:1046/1000) and (max-height:560px){
+ :root{--pad:11px}
+ #pad,#hud{font-size:clamp(11px,2.941vh,14px)}
+ #title,#result{--u:min(1.245vw,1.839vh)}
+ .footerNote{font-size:1.451em;margin-top:1.37em}
+ .subline{font-size:1.686em;margin-bottom:1em}
+ .launch{font-size:2.51em}
+ .minor{font-size:1.593em}
+ .brand{font-size:1.54em}
+ #cue,#guide{bottom:calc(env(safe-area-inset-bottom) + 5px);font-size:.894em}
+ .popup{font-size:clamp(12px,3.3vh,16px)}
+ .paper{padding:1.191em 1.62em 1.256em}
+ #help .paper{width:39.6em;display:grid;grid-template-columns:1fr 1fr;align-content:center;gap:.688em 1.44em}
+ #help h2{grid-column:1/3;text-align:center;margin:0}
+ #help .note{grid-column:2;grid-row:2/5;border-top:0;padding:0;margin:0;line-height:1.541}
+ #help .launch{grid-column:1/3;justify-self:center;margin:.268em 0 0}
+ #help .row{margin:0;padding:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head>
+
+<body data-mode="loading" data-muted="no">
+<svg aria-hidden="true" width="0" height="0" style="position:absolute;width:0;height:0">
+<defs>
+ <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8.1"/><path d="M12 8v5l3 2M3 5.8 6 3m12 0 3 2.8M6.8 19.5 5.3 22m11.9-2.5 1.5 2.5"/></symbol>
+ <symbol id="i-crown" viewBox="0 0 24 24"><path d="M6 3h12v5c0 4-2.5 8-6 8S6 12 6 8zm0 2H2c0 4 .7 6 5 6m11-6h4c0 4-.7 6-5 6M12 16v4m-4 1h8"/></symbol>
+ <symbol id="i-next" viewBox="0 0 24 24"><path d="m4 5 6 7-6 7m10-14 6 7-6 7"/></symbol>
+ <symbol id="i-bank" viewBox="0 0 24 24"><path d="m2 9 10-6 10 6H2zm3 3v6m4.7-6v6m4.6-6v6m4.7-6v6M3 21h18"/></symbol>
+ <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="4.4"/></symbol>
+ <symbol id="i-spk" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zM16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/></symbol>
+ <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3zm13 1 5 5m0-5-5 5"/></symbol>
+ <symbol id="i-help" viewBox="0 0 24 24"><path d="M7 7a5 5 0 1 1 7.66 4.3c-1.94 1.04-2.66 1.68-2.66 3.77M12 19.9v.1" stroke-width="3"/></symbol>
+ <symbol id="i-level" viewBox="0 0 24 24"><path d="m2 7 10-5 10 5-10 5L2 7zm0 5 10 5 10-5M2 17l10 5 10-5"/></symbol>
+ <symbol id="i-up" viewBox="0 0 24 24"><path d="M12 21V4m-7 7 7-7 7 7"/></symbol>
+ <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+ <symbol id="i-fish" viewBox="0 0 24 24"><path d="M2 12c5-7 11-7 16-1l4-4v10l-4-4C12 19 6.5 19 2 12ZM8 11h.12m1-4-1-3q6 .5 7 4"/></symbol>
+ <symbol id="i-tick" viewBox="0 0 24 24"><path d="m4 13 5.5 5.5L21 6" stroke-width="3"/></symbol>
+</defs></svg>
+<canvas id="stage" aria-label="早八逃亡三维跑道"></canvas>
+<div id="loading" class="cover screen"><div class="clock">07<i>:</i>59</div><div class="loadTrack"><div id="loadDone"></div></div><div class="msg"><span id="progress">正在赶去早八</span>　<span id="loadNum">0%</span></div></div>
+<div id="glaze" class="cover"></div><div id="glow" class="cover"></div><div id="flash" class="cover"></div><div id="shutter" class="cover"></div>
+<nav id="pad" class="screen" aria-label="游戏控制">
+ <button id="quality" type="button" data-do="quality" class="circle" title="切换画质"><svg><use href="#i-level"/></svg><span id="qualityText">精细</span></button>
+ <button id="sound" type="button" class="circle" data-do="mute" title="声音 M" aria-label="静音"><svg class="sound-on"><use href="#i-spk"/></svg><svg class="sound-off"><use href="#i-mute"/></svg></button>
+ <button id="viewHelp" type="button" class="circle" data-do="help" title="玩法 H" aria-label="玩法"><svg><use href="#i-help"/></svg></button>
+ <button id="pauseBtn" type="button" class="only-play circle" data-do="pause" title="暂停 P" aria-label="暂停"><svg><use href="#i-pause"/></svg></button>
+</nav>
+<main id="title" class="screen cover backdrop">
+ <div class="brand"><svg><use href="#i-bank"/></svg>奶蛙大学</div>
+ <div class="logotype" role="heading" aria-level="1" aria-label="早八逃亡"><b>早八</b><b>逃亡</b></div>
+ <div class="subline"><strong>60</strong> 秒打卡，你能跑多远？</div>
+ <div class="ctaRow"><button class="launch" type="button" data-do="start" title="按回车或空格开跑"><span>开始跑酷</span><svg><use href="#i-next"/></svg></button>
+ <button class="minor" type="button" data-do="help">玩法</button></div>
+ <div class="footerNote"><svg><use href="#i-crown"/></svg>最佳纪录 <output id="personal">0 m</output></div>
+</main>
+<section id="hud" class="cover in-game">
+ <div id="tally"><div class="mileage"><output id="metres">0</output><small>m</small></div>
+ <div id="beads"><i class="pearl"></i><div id="gauge"><label><span id="gaugeName">珍珠</span><span id="count">0/24</span></label><div class="meter"><i id="charge"></i></div></div></div></div>
+ <div id="clockBox"><svg><use id="bellIcon" href="#i-clock"/></svg><output id="time">07:59:00</output><div class="meter"><i id="elapsed"></i></div></div>
+ <div id="notice" role="status" hidden><div id="cueStatus" class="hudnotice"><svg><use id="noteIcon" href="#i-clock"/></svg><span id="noticeText"></span></div></div>
+ <div id="guide" hidden><span class="keyboard"><kbd>← →</kbd>换道　<kbd>↑</kbd>跳跃　<kbd>↓</kbd>滑行</span><span class="mobile"><b>左右滑</b>换道　<b>上滑</b>跳　<b>下滑</b>躲</span></div>
+ <div id="cue" hidden><div class="cueBox"><i><svg id="direction"><use href="#i-up"/></svg></i><span id="cueText"></span></div></div>
+</section>
+<div id="ready" class="cover screen"></div>
+<section id="pause" class="cover screen popup" aria-label="游戏暂停">
+ <div class="paper"><h2>暂停一下</h2><p id="where"></p><button type="button" class="launch" data-do="resume"><span>继续跑</span><svg><use href="#i-next"/></svg></button>
+ <div class="optionRow"><button data-do="help">玩法</button><button data-do="restart" id="pauseRestart">重新开始</button><button data-do="menu">回到首页</button></div></div>
+</section>
+<section id="help" class="cover screen popup" aria-label="玩法说明">
+ <div class="paper">
+ <button class="close" data-do="close" aria-label="关闭"><svg><use href="#i-close"/></svg></button>
+ <h2>早八生存指南</h2>
+ <div class="row"><span class="symbol"><svg style="transform:rotate(-90deg)"><use href="#i-up"/></svg><svg style="transform:rotate(90deg)"><use href="#i-up"/></svg></span><span>换道躲蓝牌<i class="mobile">左右滑</i><i class="keyboard">A / D</i></span></div>
+ <div class="row"><span class="symbol"><svg><use href="#i-up"/></svg></span><span>跳过矮障碍<i class="mobile">上滑或点一下</i><i class="keyboard">W / 空格</i></span></div>
+ <div class="row"><span class="symbol"><svg style="transform:rotate(180deg)"><use href="#i-up"/></svg></span><span>滑过红横杆<i class="mobile">下滑</i><i class="keyboard">S</i></span></div>
+ <div class="note"><span><i class="pearl"></i>吃满 24 颗珍珠，进入爆笑无敌，撞飞障碍。</span><span><svg><use href="#i-fish"/></svg>撞一下会被主任追，再撞就被抓。躲过追赶就安全了。</span><span><svg><use href="#i-clock"/></svg>08:00 打卡后继续加速，跑到被抓才结算。</span></div>
+ <button class="launch" type="button" data-do="close"><span>知道了</span></button>
+ </div>
+</section>
+<section id="result" class="cover screen backdrop">
+ <div class="brand" id="ribbon"><svg><use href="#i-bank"/></svg>奶蛙大学</div>
+ <div class="finisher only-win">已打卡<em>！</em></div><div class="finisher only-loss">被主任<em>抓了！</em></div>
+ <div id="reason"></div>
+ <div id="scoreRow"><div class="rstat"><output id="ran">0 m</output>跑过距离</div><div class="rstat"><output id="lasted">0 s</output>坚持时间</div><div class="rstat"><output id="caught">0</output>吃到珍珠</div></div>
+ <div class="ctaRow"><button class="launch" type="button" data-do="start"><span>再跑一次</span><svg><use href="#i-next"/></svg></button>
+ <button class="minor" type="button" data-do="menu">首页</button></div>
+ <div class="footerNote"><svg><use href="#i-crown"/></svg><span id="status">最佳纪录</span> <output id="record">0 m</output></div>
+</section>
+<section id="failure" class="screen cover popup"><div class="paper"><h2>三维画面未能启动</h2><p id="why">请用支持 WebGL 2 的浏览器打开，并开启硬件加速。</p><button class="launch" data-do="retry" onclick="location.reload()">重新载入</button></div></section>
+<script>__SOURCE__</script>
+<!--
+__CREDITS__
+--></body></html>
